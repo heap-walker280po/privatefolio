@@ -4,14 +4,13 @@ import { green } from "@mui/material/colors"
 // import Grid from "@mui/material/Unstable_Grid2" // Grid version 2
 import React from "react"
 
-import { Asset } from "../../../interfaces"
+import { Asset, Transaction } from "../../../interfaces"
 import {
   formatDate,
   formatDateRelative,
   formatHour,
   formatNumber,
 } from "../../../utils/client-utils"
-import { Transaction } from "../../../utils/interfaces"
 import { AssetChange } from "../AssetChange"
 
 const COLUMN_GAP = 1

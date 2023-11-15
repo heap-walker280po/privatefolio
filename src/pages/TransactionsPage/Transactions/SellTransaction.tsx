@@ -11,7 +11,7 @@ import {
   formatHour,
   formatNumber,
 } from "../../../utils/client-utils"
-import { Transaction } from "../../../utils/interfaces"
+import { Transaction } from "../../../interfaces"
 import { AssetChange } from "../AssetChange"
 
 const COLUMN_GAP = 1
