@@ -24,7 +24,7 @@ const color = red[500]
 
 export function SellTransaction(props: TransactionCardProps) {
   const { tx, assetMap } = props
-  const { symbol, type, amount, total, fee, quoteSymbol, feeSymbol, timestamp } = tx
+  const { symbol, type, amountN, totalN, feeN, quoteSymbol, feeSymbol, timestamp } = tx
 
   return (
     <>
@@ -59,7 +59,7 @@ export function SellTransaction(props: TransactionCardProps) {
             <Grid item xs={12} lg={3}>
               <AssetChange
                 label="Sold"
-                amount={formatNumber(amount)}
+                amount={formatNumber(amountN)}
                 symbol={symbol}
                 valueAmount={"0.1"}
                 imageSrc={assetMap[symbol]?.image}
@@ -75,22 +75,24 @@ export function SellTransaction(props: TransactionCardProps) {
             <Grid item xs={12} lg={3}>
               <AssetChange
                 label="Received"
-                amount={formatNumber(total)}
+                amount={formatNumber(totalN)}
                 symbol={quoteSymbol}
                 valueAmount={"0.1"}
                 imageSrc={assetMap[quoteSymbol]?.image}
               />
             </Grid>
-            <Grid item xs={12} lg={2.5}>
-              <AssetChange
-                label="Fee"
-                amount={formatNumber(fee)}
-                symbol={feeSymbol}
-                valueAmount={"0.1"}
-                imageSrc={assetMap[feeSymbol]?.image}
-                negative
-              />
-            </Grid>
+            {typeof feeN === "number" && (
+              <Grid item xs={12} lg={2.5}>
+                <AssetChange
+                  label="Fee"
+                  amount={formatNumber(feeN)}
+                  symbol={feeSymbol as string}
+                  valueAmount={"0.1"}
+                  imageSrc={assetMap[feeSymbol as string]?.image}
+                  negative
+                />
+              </Grid>
+            )}
           </Grid>
         </Paper>
       </Typography>
