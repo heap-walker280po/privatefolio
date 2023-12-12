@@ -1,4 +1,4 @@
-import { CalculateOutlined, CurrencyExchange, MoreHoriz, Storage } from "@mui/icons-material"
+import { CalculateOutlined, CurrencyExchange, MemoryRounded, MoreHoriz } from "@mui/icons-material"
 import { IconButton, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material"
 import React from "react"
 
@@ -18,7 +18,7 @@ export function AuditLogActions() {
 
   return (
     <>
-      <IconButton color="secondary" onClick={handleClick} sx={{ marginRight: -2, marginY: -2 }}>
+      <IconButton color="secondary" onClick={handleClick} sx={{ marginRight: -2 }}>
         <MoreHoriz fontSize="small" />
       </IconButton>
       <Menu
@@ -32,12 +32,12 @@ export function AuditLogActions() {
         anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         transformOrigin={{ horizontal: "right", vertical: "top" }}
       >
-        {/* <MenuItem
+        <MenuItem
           dense
           onClick={() => {
             enqueueTask({
               function: async () => {
-                await indexAuditLogs()
+                await clancy.indexAuditLogs()
               },
               name: "Recompute audit logs indexes",
               priority: TaskPriority.Low,
@@ -49,7 +49,7 @@ export function AuditLogActions() {
             <MemoryRounded fontSize="small" />
           </ListItemIcon>
           <ListItemText>Recompute indexes</ListItemText>
-        </MenuItem> */}
+        </MenuItem>
         <MenuItem
           dense
           onClick={() => {
@@ -85,24 +85,6 @@ export function AuditLogActions() {
             <CurrencyExchange fontSize="small" />
           </ListItemIcon>
           <ListItemText>Fetch asset prices</ListItemText>
-        </MenuItem>
-        <MenuItem
-          dense
-          onClick={() => {
-            enqueueTask({
-              function: async () => {
-                await clancy.resetDatabase()
-              },
-              name: "Reset database",
-              priority: TaskPriority.High,
-            })
-            handleClose()
-          }}
-        >
-          <ListItemIcon>
-            <Storage fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Reset database</ListItemText>
         </MenuItem>
       </Menu>
     </>
