@@ -55,7 +55,7 @@ export function ThemeMode() {
       >
         <Tab label="Light" icon={<LightMode />} iconPosition="start" />
         <Tab label="System" icon={<SettingsBrightness />} iconPosition="start" />
-        <Tab label="Dark " icon={<DarkModeOutlined />} iconPosition="start" />
+        <Tab label="Dark" icon={<DarkModeOutlined />} iconPosition="start" />
       </Tabs>
     </>
   )
