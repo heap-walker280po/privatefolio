@@ -21,8 +21,8 @@ export function parser(csvRow: string, index: number, fileImportId: string): Par
   //
   const txHash = columns[0]
   const blockNumber = columns[1]
-  const unixTimestamp = columns[2]
-  // const datetimeUtc = columns[3]
+  // const unixTimestamp = columns[2]
+  const datetimeUtc = columns[3]
   const from = columns[4]
   const to = columns[5]
   const contractAddress = columns[6]
@@ -56,11 +56,12 @@ export function parser(csvRow: string, index: number, fileImportId: string): Par
   //
   const hash = hashString(`${index}_${csvRow}`)
   const txId = `${fileImportId}_${hash}`
-  const timestamp = asUTC(new Date(Number(unixTimestamp) * 1000))
-
+  const timestamp = asUTC(new Date(datetimeUtc))
   const symbol = "ETH"
   const wallet = "Spot"
 
+  const hasError = errorCode !== ""
+  //
   const logs: EtherscanAuditLog[] = []
   let type: TransactionType
   const operation: AuditLogOperation =
@@ -74,22 +75,24 @@ export function parser(csvRow: string, index: number, fileImportId: string): Par
     type = "Unknown"
   } else {
     type = operation
-    const change = operation === "Deposit" ? valueIn : `-${valueOut}`
-    const changeN = parseFloat(change)
+    if (!hasError) {
+      const change = operation === "Deposit" ? valueIn : `-${valueOut}`
+      const changeN = parseFloat(change)
 
-    logs.push({
-      _id: `${txId}_0`,
-      change,
-      changeN,
-      importId: fileImportId,
-      importIndex: index,
-      integration,
-      operation,
-      symbol,
-      timestamp,
-      txId,
-      wallet,
-    })
+      logs.push({
+        _id: `${txId}_0`,
+        change,
+        changeN,
+        importId: fileImportId,
+        importIndex: index,
+        integration,
+        operation,
+        symbol,
+        timestamp,
+        txId,
+        wallet,
+      })
+    }
   }
 
   let fee: string | undefined, feeN: number | undefined
@@ -120,13 +123,13 @@ export function parser(csvRow: string, index: number, fileImportId: string): Par
     feeSymbol: symbol,
     importId: fileImportId,
     importIndex: index,
-    incoming: valueIn,
-    incomingN: parseFloat(valueIn),
-    incomingSymbol: symbol,
+    incoming: hasError ? undefined : valueIn,
+    incomingN: hasError ? undefined : parseFloat(valueIn),
+    incomingSymbol: hasError ? undefined : symbol,
     integration,
-    outgoing: valueOut,
-    outgoingN: parseFloat(valueOut),
-    outgoingSymbol: symbol,
+    outgoing: hasError ? undefined : valueOut,
+    outgoingN: hasError ? undefined : parseFloat(valueOut),
+    outgoingSymbol: hasError ? undefined : symbol,
     // price,
     // priceN,
     // role,
