@@ -18,8 +18,8 @@ export function parser(csvRow: string, index: number, fileImportId: string): Par
   const columns = csvRow.split(",")
   //
   const marketPair = columns[0]
-  const assetId = marketPair.split("_")[0]
-  const quoteAssetId = marketPair.split("_")[1]
+  const assetId = `mexc:${marketPair.split("_")[0]}`
+  const quoteAssetId = `mexc:${marketPair.split("_")[1]}`
   const timestamp = asUTC(new Date(columns[1]))
   //
   const side = columns[2] as TransactionSide
@@ -40,7 +40,6 @@ export function parser(csvRow: string, index: number, fileImportId: string): Par
   const wallet = "MEXC Spot"
 
   const txns: Transaction[] = []
-
   const logs: AuditLog[] = []
 
   if (side === "BUY") {
