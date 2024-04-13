@@ -1,19 +1,18 @@
-import { AppBar, Button, Container, Stack, Toolbar } from "@mui/material"
-import { useStore } from "@nanostores/react"
+import { AppBar, Container, Stack, Toolbar } from "@mui/material"
 import React from "react"
-import { Link } from "react-router-dom"
 import { Logo } from "src/components/Header/Logo"
-import { $activeIndex } from "src/stores/account-store"
 
-export default function LandingPageHeader() {
-  const activeIndex = useStore($activeIndex)
+import { HeroSection } from "../HeroSection"
+import { ThemeModeLanding } from "./ThemeModeLanding"
 
+export default function HeaderLanding() {
   return (
     <>
       <AppBar
         position="static"
         elevation={0}
         sx={{
+          backdropFilter: "none !important",
           background: "none !important",
           border: "none",
           color: "var(--mui-palette-primary-main) !important",
@@ -27,7 +26,7 @@ export default function LandingPageHeader() {
           >
             <Stack
               direction="row"
-              alignItems="flex-start"
+              alignItems="center"
               justifyContent="space-between"
               sx={{
                 height: "100%",
@@ -39,19 +38,14 @@ export default function LandingPageHeader() {
               }}
             >
               <Logo />
-              <Button
-                component={Link}
-                to={`/u/${activeIndex}`}
-                variant="outlined"
-                color="secondary"
-                sx={{ minWidth: 107 }}
-              >
-                Launch app
-              </Button>
+              <Stack direction="row" gap={1} alignItems="center">
+                <ThemeModeLanding />
+              </Stack>
             </Stack>
           </Container>
         </Toolbar>
       </AppBar>
+      <HeroSection />
     </>
   )
 }

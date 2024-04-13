@@ -56,7 +56,7 @@ export async function queryPrices(request: QueryRequest) {
       // safely assume its a cors error due to coin not found
       throw new Error("Binance: NotFound")
     }
-    console.error(error)
+    // console.error(error)
     throw error
   }
 }

@@ -4,15 +4,15 @@ import React, { FormEvent, useCallback, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { $accounts, $activeAccount } from "src/stores/account-store"
 
-import { SectionTitle } from "./SectionTitle"
+import { SectionTitle } from "../SectionTitle"
 
-interface addAccountProps {
-  modalOpen: boolean
-  toggleModalOpen: () => void
+interface AddAccountDialogProps {
+  open: boolean
+  toggleOpen: () => void
 }
 
-export function AddAccount(props: addAccountProps) {
-  const { modalOpen, toggleModalOpen } = props
+export function AddAccountDialog(props: AddAccountDialogProps) {
+  const { open, toggleOpen } = props
   const accounts = useStore($accounts)
   const [name, setName] = useState("")
   const [error, setError] = useState("")
@@ -23,33 +23,33 @@ export function AddAccount(props: addAccountProps) {
     (event: FormEvent) => {
       event.preventDefault()
 
-      const nameTrimmed = name.trim()
-      if (nameTrimmed === "") {
+      const newAcc = name.trim()
+      if (newAcc === "") {
         setError("This field cannot be empty")
         return
       }
 
-      const exists = accounts.find((x) => x === nameTrimmed)
+      const exists = accounts.find((x) => x === newAcc)
       if (exists) {
         setError("This name is already being used")
         return
       }
 
-      $accounts.set([...accounts, nameTrimmed])
-      toggleModalOpen()
+      $accounts.set([...accounts, newAcc])
+      toggleOpen()
       setError("")
       setName("")
       navigate(`/u/${accounts.length}/import-data`)
       // HACK: this is a hack to make sure the active account is set after the navigation
       setTimeout(() => {
-        $activeAccount.set(nameTrimmed)
+        $activeAccount.set(newAcc)
       }, 0)
     },
-    [accounts, name, toggleModalOpen, navigate]
+    [accounts, name, toggleOpen, navigate]
   )
 
   return (
-    <Dialog open={modalOpen} onClose={toggleModalOpen}>
+    <Dialog open={open} onClose={toggleOpen}>
       <form onSubmit={handleSubmit}>
         <DialogTitle>
           <span>Add Account</span>
@@ -71,7 +71,7 @@ export function AddAccount(props: addAccountProps) {
           </div>
         </DialogContent>
         <DialogActions>
-          <Button onClick={toggleModalOpen} color="secondary" sx={{ paddingX: 2 }}>
+          <Button onClick={toggleOpen} color="secondary" sx={{ paddingX: 2 }}>
             Cancel
           </Button>
           <Button type="submit" color="primary" sx={{ paddingX: 2 }}>

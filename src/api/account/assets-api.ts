@@ -1,3 +1,4 @@
+import { proxy } from "comlink"
 import { Asset } from "src/interfaces"
 import { AssetMap } from "src/stores/metadata-store"
 import { ProgressCallback } from "src/stores/task-store"
@@ -6,7 +7,7 @@ import { noop } from "src/utils/utils"
 
 import { defaultDbOptions, getAccount, Pouch } from "../database"
 import { validateOperation } from "../database-utils"
-import { getCachedAssetMeta } from "./assets/coingecko-asset-cache"
+import { getCachedAssetMeta } from "../external/assets/coingecko-asset-cache"
 
 export async function updateAsset(accountName: string, id: string, update: Partial<Asset>) {
   const account = getAccount(accountName)
@@ -114,4 +115,20 @@ export async function deleteAssetInfos(accountName: string) {
   await account.assetsDB.destroy()
 
   account.assetsDB = new Pouch<Asset>(`${accountName}/assets`, defaultDbOptions)
+}
+
+export function subscribeToAssets(callback: () => void, accountName: string) {
+  const account = getAccount(accountName)
+  const changesSub = account.assetsDB
+    .changes({
+      live: true,
+      since: "now",
+    })
+    .on("change", callback)
+
+  return proxy(() => {
+    try {
+      changesSub.cancel()
+    } catch {}
+  })
 }

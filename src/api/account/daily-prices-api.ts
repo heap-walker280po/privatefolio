@@ -6,18 +6,23 @@ import { getAssetTicker } from "src/utils/assets-utils"
 import { formatDate } from "src/utils/formatting-utils"
 import { noop } from "src/utils/utils"
 
-import { core } from "../database"
+import { getAccount } from "../database"
 import { validateOperation } from "../database-utils"
-import { PAIR_MAPPER, PRICE_APIS, PRICE_MAPPER } from "./prices/providers"
+import { PAIR_MAPPER, PRICE_APIS, PRICE_MAPPER } from "../external/prices/providers"
+import { updateAsset } from "./assets-api"
 
-export async function indexDailyPrices() {
-  await core.dailyPricesDB.createIndex({
+export async function indexDailyPrices(accountName: string, progress: ProgressCallback = noop) {
+  const account = getAccount(accountName)
+
+  progress([0, "Daily prices: updating index for 'timestamp'"])
+  await account.dailyPricesDB.createIndex({
     index: {
       fields: ["timestamp"],
       name: "timestamp",
     },
   })
-  await core.dailyPricesDB.createIndex({
+  progress([50, "Daily prices: updating index for 'assetId'"])
+  await account.dailyPricesDB.createIndex({
     index: {
       fields: ["assetId", "timestamp"],
       name: "assetId",
@@ -25,12 +30,17 @@ export async function indexDailyPrices() {
   })
 }
 
-export async function getPricesForAsset(assetId: string, timestamp?: Timestamp) {
+export async function getPricesForAsset(
+  accountName: string,
+  assetId: string,
+  timestamp?: Timestamp
+) {
   if (assetId === "USDT" && !!timestamp) {
     return [{ time: timestamp / 1000, value: 1 }] as ChartData[]
   }
 
-  await indexDailyPrices()
+  const account = getAccount(accountName)
+  await indexDailyPrices(accountName)
 
   const _req: PouchDB.Find.FindRequest<SavedPrice> = {
     selector: {
@@ -48,16 +58,20 @@ export async function getPricesForAsset(assetId: string, timestamp?: Timestamp) 
   }
 
   // console.log("📜 LOG > findTransactions > _req:", _req)
-  // const explain = await (core.dailyPricesDB as any).explain(_req)
+  // const explain = await (account.dailyPricesDB as any).explain(_req)
   // console.log("📜 LOG > findTransactions > explain:", explain.index)
 
-  const prices = await core.dailyPricesDB.find(_req)
+  const prices = await account.dailyPricesDB.find(_req)
 
   return prices.docs.map((x) => x.price)
 }
 
-export async function getAssetPriceMap(timestamp: Timestamp = new Date().getTime()) {
-  await indexDailyPrices()
+export async function getAssetPriceMap(
+  accountName: string,
+  timestamp: Timestamp = new Date().getTime()
+) {
+  await indexDailyPrices(accountName)
+  const account = getAccount(accountName)
 
   const day: Timestamp = timestamp - (timestamp % 86400000)
 
@@ -67,10 +81,10 @@ export async function getAssetPriceMap(timestamp: Timestamp = new Date().getTime
   }
 
   // console.log("📜 LOG > findTransactions > _req:", _req)
-  // const explain = await (core.dailyPricesDB as any).explain(_req)
+  // const explain = await (account.dailyPricesDB as any).explain(_req)
   // console.log("📜 LOG > findTransactions > explain:", explain.index)
 
-  const prices = await core.dailyPricesDB.find(_req)
+  const prices = await account.dailyPricesDB.find(_req)
 
   return prices.docs.reduce(
     (map, x) => {
@@ -83,8 +97,12 @@ export async function getAssetPriceMap(timestamp: Timestamp = new Date().getTime
   )
 }
 
-export async function getPriceCursor(assetId: string): Promise<Timestamp | undefined> {
-  const prices = await core.dailyPricesDB.find({
+export async function getPriceCursor(
+  accountName: string,
+  assetId: string
+): Promise<Timestamp | undefined> {
+  const account = getAccount(accountName)
+  const prices = await account.dailyPricesDB.find({
     limit: 1,
     selector: {
       assetId,
@@ -111,6 +129,7 @@ type FetchDailyPricesRequest = {
 }
 
 export async function fetchDailyPrices(
+  accountName: string,
   request: FetchDailyPricesRequest,
   progress: ProgressCallback = noop,
   signal?: AbortSignal
@@ -122,7 +141,8 @@ export async function fetchDailyPrices(
   }
 
   progress([0, `Fetching asset prices for ${assetIds.length} assets`])
-  await indexDailyPrices()
+  await indexDailyPrices(accountName)
+  const account = getAccount(accountName)
 
   const now = Date.now()
   const today: Timestamp = now - (now % 86400000)
@@ -134,25 +154,21 @@ export async function fetchDailyPrices(
     promises.push(async () => {
       const assetId = assetIds[i - 1]
 
-      if (signal?.aborted) {
-        throw new Error(signal.reason)
-      }
+      if (signal?.aborted) throw new Error(signal.reason)
 
       const preferredPriceApiId = priceApiMap[assetId]
       const priceApiIds = preferredPriceApiId
         ? [preferredPriceApiId]
         : (Object.keys(PRICE_APIS) as PriceApiId[])
 
-      let since: Timestamp | undefined = await getPriceCursor(assetId)
+      let since: Timestamp | undefined = await getPriceCursor(accountName, assetId)
       let until: Timestamp | undefined = today
 
-      if (!since) since = today - 86400000 * PRICE_API_PAGINATION
+      if (!since) since = today - 86400000 * (PRICE_API_PAGINATION - 1)
 
       for (const priceApiId of priceApiIds) {
         try {
           while (true) {
-            console.log("📜 LOG > promises.push > priceApiId:", priceApiId)
-
             const priceApi = PRICE_APIS[priceApiId]
             const priceMapper = PRICE_MAPPER[priceApiId]
             const pairMapper = PAIR_MAPPER[priceApiId]
@@ -171,13 +187,16 @@ export async function fetchDailyPrices(
               until,
             })
 
+            if (!preferredPriceApiId && results.length > 0) {
+              updateAsset(accountName, assetId, { priceApiId })
+            }
+
             if (signal?.aborted) {
               throw new Error(signal.reason)
             }
 
             if (results.length === 0) {
-              progress([undefined, `Skipped ${getAssetTicker(assetId)}: no results`])
-              break
+              throw new Error(`${PRICE_APIS_META[priceApiId].name} EmptyResponse`)
             }
 
             const docIds: Array<{ id: string }> = []
@@ -199,14 +218,16 @@ export async function fetchDailyPrices(
               return acc
             }, {} as Record<string, SavedPrice>)
 
-            const { results: docsWithRevision } = await core.dailyPricesDB.bulkGet({ docs: docIds })
+            const { results: docsWithRevision } = await account.dailyPricesDB.bulkGet({
+              docs: docIds,
+            })
 
             const docs: SavedPrice[] = docsWithRevision.map((x) => ({
               ...documentMap[x.id],
               _rev: "ok" in x.docs[0] ? x.docs[0].ok._rev : undefined,
             }))
 
-            const updates = await core.dailyPricesDB.bulkDocs(docs)
+            const updates = await account.dailyPricesDB.bulkDocs(docs)
             validateOperation(updates)
 
             const start = (priceMapper(results[0]).time as number) * 1000
@@ -228,11 +249,6 @@ export async function fetchDailyPrices(
             since = start - 86400000 * PRICE_API_PAGINATION
           }
           break
-
-          // TODO
-          // updateAsset(accountName, assetId, {
-          //   priceApiId: newValue,
-          // })
         } catch (error) {
           progress([undefined, `Skipped ${getAssetTicker(assetId)}: ${error}`])
         }
@@ -252,8 +268,10 @@ export async function fetchDailyPrices(
   )
 }
 
-export function subscribeToDailyPrices(callback: () => void) {
-  const changesSub = core.dailyPricesDB
+export function subscribeToDailyPrices(callback: () => void, accountName: string) {
+  const account = getAccount(accountName)
+
+  const changesSub = account.dailyPricesDB
     .changes({
       live: true,
       since: "now",
