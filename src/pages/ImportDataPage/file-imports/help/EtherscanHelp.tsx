@@ -15,7 +15,7 @@ const steps = [
     description: (
       <>
         Visit Etherscan mouseover the More navigation button and click on{" "}
-        <ExternalLink href="https://etherscan.io/exportData">CSV Export</ExternalLink>
+        <ExternalLink href="https://etherscan.io/exportData">CSV Export</ExternalLink>.
         <br />
         <br />
         <a href="/app-data/help/etherscan/step1.png" target="_blank" rel="noreferrer">
