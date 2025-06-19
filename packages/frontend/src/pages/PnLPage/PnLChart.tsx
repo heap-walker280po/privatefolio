@@ -43,18 +43,24 @@ export function PnLChart({ trade }: { trade?: Trade }) {
 
       if (trade) {
         const pnlData = await rpc.getTradePnL(activeAccount, trade.id)
-        values = pnlData.map((pnl) => ({
-          color: pnl.pnl === 0 ? neutralColor : pnl.pnl > 0 ? profitColor : lossColor,
-          time: (pnl.timestamp / 1000) as Time,
-          value: pnl.pnl,
-        }))
+        values = pnlData.map((pnl) => {
+          const pnlValue = Number(pnl.pnl)
+          return {
+            color: pnlValue === 0 ? neutralColor : pnlValue > 0 ? profitColor : lossColor,
+            time: (pnl.timestamp / 1000) as Time,
+            value: pnlValue,
+          }
+        })
       } else {
         const pnlData = await rpc.getAccountPnL(activeAccount)
-        values = pnlData.map((pnl) => ({
-          color: pnl.pnl === 0 ? neutralColor : pnl.pnl > 0 ? profitColor : lossColor,
-          time: (pnl.timestamp / 1000) as Time,
-          value: pnl.pnl,
-        }))
+        values = pnlData.map((pnl) => {
+          const pnlValue = Number(pnl.pnl)
+          return {
+            color: pnlValue === 0 ? neutralColor : pnlValue > 0 ? profitColor : lossColor,
+            time: (pnl.timestamp / 1000) as Time,
+            value: pnlValue,
+          }
+        })
       }
 
       let result: ChartData[]

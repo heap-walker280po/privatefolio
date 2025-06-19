@@ -29,7 +29,7 @@ export function PnLPage() {
               Trades{" "}
               {inspectTime !== undefined && (
                 <Typography variant="caption" color="text.secondary">
-                  at {formatDate(inspectTime)}
+                  on {formatDate(inspectTime)}
                 </Typography>
               )}
             </span>
